@@ -71,7 +71,9 @@ jobs:
       - name: Update lib/ams submodule
         if: steps.ams_check.outputs.needs_update == 'true'
         run: |
-          git -C lib/ams fetch --all
+          # Fetch the release commit itself: the submodule is a depth=1 clone,
+          # so "fetch --all" misses a release commit that is no longer master's tip.
+          git -C lib/ams fetch --depth=1 origin ${{ steps.ams_check.outputs.release_commit }}
           git -C lib/ams checkout ${{ steps.ams_check.outputs.release_commit }}
 
       - name: Bump VERSION micro in Makefile
