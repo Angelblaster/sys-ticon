@@ -141,8 +141,12 @@ Result isJpegBaseline(const ams::fs::FileHandle file) {
 		return;
 	}
 	ams::fs::FileHandle file;
+	if (R_FAILED(ams::fs::OpenFile(std::addressof(file), path, ams::fs::OpenMode_Read))) {
+		FileUtils::LogLine("_ProcessControlData(%016lx) // icon%s.jpg could not be opened!", tid, flag ? "174" : "");
+		return;
+	}
+	ON_SCOPE_EXIT { ams::fs::CloseFile(file); };
 	{
-		R_DISCARD(ams::fs::OpenFile(std::addressof(file), path, ams::fs::OpenMode_Read));
 		s64 size;
 		R_DISCARD(ams::fs::GetFileSize(&size, file));
 		if ((size_t)size <= buf_size - sizeof(NacpStruct)) {
@@ -159,11 +163,10 @@ Result isJpegBaseline(const ams::fs::FileHandle file) {
 				loaded = true;
 			}
 		}
-		else FileUtils::LogLine("_ProcessControlData(%016lx) %u // JPG too big! File size: %d B, buffer size: %d B", tid, flag, size, buf-size - sizeof(NacpStruct));
+		else FileUtils::LogLine("_ProcessControlData(%016lx) %u // JPG too big! File size: %ld B, buffer size: %lu B", tid, flag, size, buf_size - sizeof(NacpStruct));
 	}
-	ON_SCOPE_EXIT { ams::fs::CloseFile(file); };
 
-	FileUtils::LogLine("_ProcessControlData(%016lx) // %u [%ld|%s] %s", tid, flag, *out_size, loaded ? "loaded" : "failed", path);
+	FileUtils::LogLine("_ProcessControlData(%016lx) // %u [%u|%s] %s", tid, flag, *out_size, loaded ? "loaded" : "failed", path);
 }
 
 bool NsAm2MitmService::ShouldMitm(const ams::sm::MitmProcessInfo& client_info) {
